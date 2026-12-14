@@ -19,6 +19,7 @@ from .bundle import load_bundle
 from .config_model import QobuzAudioFormat, QobuzConfig
 from .favourites import Favourites
 from .qobuz_autoplay import QobuzAutoplay
+from .track_format import listed_format
 
 if TYPE_CHECKING:
     from .account import AccountInfo
@@ -594,7 +595,7 @@ def album_year(album: dict) -> Optional[int]:
     return None
 
 
-def metadata_from_track(track, album_meta={}):
+def metadata_from_track(track, album_meta={}, format_id=None):
     album_info = track.get("album", album_meta)
     version = album_info.get("version", None)
     return Track(
@@ -637,6 +638,8 @@ def metadata_from_track(track, album_meta={}):
             "replaygain_gain": track.get("audio_info", {}).get(
                 "replaygain_track_gain", None
             ),
+            # SDK 3.28: an older server drops what it has no field for.
+            **listed_format(track, format_id),
         }
     )
 
@@ -1182,7 +1185,7 @@ class QobuzInputModule(InputModule):
         track_info = TrackInfo(
             id=track_id(str(track["id"])),
             source_retriever=async_source_retriever,
-            metadata=metadata_from_track(track),
+            metadata=metadata_from_track(track, format_id=self.format_id),
         )
 
         return track_info
@@ -1229,6 +1232,7 @@ class QobuzInputModule(InputModule):
                         image=CoverImage(**album["image"]),
                     ),
                     playlist_track_id=str(track.get("playlist_track_id", None)),
+                    **listed_format(track, self.format_id),
                 ),
             )
             if "favorited_at" in track:

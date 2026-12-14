@@ -84,6 +84,15 @@ The player stays in the Qobuz app's device list while linked. After a restart it
 
 While linked, the player keeps listening for handoffs so the Qobuz app can hand its session over again. It accepts them only from the linked account.
 
+### The format of a listed track
+
+With plugin SDK 3.28 or newer on the server, a track in a listing says the format it will be asked for, so the Kalinka app can mark it before it plays. An older server leaves it out.
+
+- **Under MP3 320kbps** it is MP3.
+- **Under the other formats** it is FLAC, at the bit depth and sampling rate Qobuz states for the track, held to the *Audio quality* chosen: a hi-res track is 16-bit / 44.1 kHz under *CD*, and a 176.4 or 192 kHz one is 88.2 or 96 kHz under *Hi-Res 24-bit 96KHz*.
+- **Where Qobuz states no resolution,** or does not stream the track in hi-res, the listing says FLAC alone or CD quality, never more than Qobuz says.
+- **A queued or collected track keeps no format.** The format follows *Audio quality*, and a kept track would outlive a change of it. Now Playing shows the stream itself.
+
 ### Mood / AI search
 
 A search in the Kalinka app also asks Qobuz for playlists that suit what you typed, such as "rainy Sunday morning" or "workout". They are Qobuz's editorial playlists, matched on their names, genres, themes such as Summer or Christmas, and descriptions, and they show under *Inspired by your request*. A Kalinka app that predates playlist suggestions leaves them out.
