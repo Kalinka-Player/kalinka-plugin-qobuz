@@ -45,7 +45,7 @@ class QobuzTracks:
             self._client.get_track_meta(track_id),
             qobuz_source_retriever(self._client, track_id, format_id),
         )
-        return source, metadata_from_track(meta)
+        return source, metadata_from_track(meta, format_id=format_id)
 
 
 class ConnectService:
