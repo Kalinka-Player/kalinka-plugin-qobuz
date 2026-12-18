@@ -169,11 +169,19 @@ def label_id(id: str) -> EntityId:
 GENRE_PAGE = 500
 # Width over height of an editorial playlist's image_rectangle banner.
 PLAYLIST_BANNER_RATIO = 1 / 0.475
-# Banners are stored without CORS headers, so a browser cannot draw them
-# straight from Qobuz; the server serves them through get_content_info.
+# Qobuz omits CORS headers on banners and portraits. Use the same allowlist
+# to issue their links and to resolve requests to the public content route.
 PLAYLIST_BANNER_BASE = "https://static.qobuz.com/images/playlists/"
 BANNER_FILE = re.compile(r"[0-9]+_[0-9a-f]{32}_rectangle\.jpg")
-BANNER_ASSET = "banner-"
+PORTRAIT_BASE = "https://static.qobuz.com/images/artists/covers/"
+PORTRAIT_FILE = re.compile(r"[0-9a-f]{32}\.jpg")
+_IMAGE_SOURCES = {
+    "banner": (PLAYLIST_BANNER_BASE, BANNER_FILE),
+    **{
+        f"artist-{size}": (f"{PORTRAIT_BASE}{size}/", PORTRAIT_FILE)
+        for size in ("small", "medium", "large")
+    },
+}
 
 # Qobuz's featured endpoints take genre_ids and union them; they offer no text
 # parameter, so those shelves declare genre alone.
@@ -513,12 +521,28 @@ def _first(images):
     return images[0] if images else None
 
 
-def _served_banner(url):
-    """A banner's link on this server; any other picture as Qobuz gave it."""
-    name = url.removeprefix(PLAYLIST_BANNER_BASE) if url else ""
-    if not BANNER_FILE.fullmatch(name):
-        return url
-    return f"/content/qobuz/{BANNER_ASSET}{name}"
+def _served_image(url: object) -> str | None:
+    """Link known pictures through Kalinka and leave other URLs unchanged."""
+    if not isinstance(url, str) or not url.strip():
+        return None
+    for kind, (base, pattern) in _IMAGE_SOURCES.items():
+        name = url.removeprefix(base)
+        if name != url and pattern.fullmatch(name):
+            return f"/content/qobuz/{kind}-{name}"
+    return url
+
+
+def _artist_image(pictures: object) -> CoverImage | None:
+    if not isinstance(pictures, dict):
+        return None
+    thumbnail = _served_image(pictures.get("small"))
+    medium = _served_image(pictures.get("medium"))
+    large = _served_image(pictures.get("large"))
+    # Search rows read only CoverImage.small, even when Qobuz omits medium.
+    row = medium or thumbnail or large
+    if not row:
+        return None
+    return CoverImage(thumbnail=thumbnail, small=row, large=large)
 
 
 STILL_CONNECTING = "Qobuz is still connecting to your account. Try again in a moment."
@@ -1299,15 +1323,7 @@ class QobuzInputModule(InputModule):
                 artist=Artist(
                     id=artist_id(str(artist["id"])),
                     name=artist["name"],
-                    image=(
-                        CoverImage(
-                            thumbnail=artist["image"].get("small", None),
-                            small=artist["image"].get("medium", None),
-                            large=artist["image"].get("large", None),
-                        )
-                        if artist["image"]
-                        else None
-                    ),
+                    image=_artist_image(artist.get("image")),
                     album_count=artist["albums_count"],
                 ),
                 sections=[
@@ -1527,7 +1543,7 @@ class QobuzInputModule(InputModule):
     def _qobuz_playlist_to_playlist(self, playlist):
         square = _first(playlist.get("images150")) or _first(playlist.get("images"))
         large_square = _first(playlist.get("images300")) or square
-        banner = _served_banner(_first(playlist.get("image_rectangle")))
+        banner = _served_image(_first(playlist.get("image_rectangle")))
         large = banner or large_square
         shape = PLAYLIST_BANNER_RATIO if banner else 1.0 if large else None
 
@@ -1814,10 +1830,14 @@ class QobuzInputModule(InputModule):
         return None
 
     async def get_content_info(self, asset_id: str) -> Optional[ContentInfo]:
-        name = asset_id.removeprefix(BANNER_ASSET)
-        if name == asset_id or not BANNER_FILE.fullmatch(name):
+        kind, _, name = asset_id.rpartition("-")
+        source = _IMAGE_SOURCES.get(kind)
+        if source is None:
             return None
-        data = await self.qobuz_client.get_image(PLAYLIST_BANNER_BASE + name)
+        base, pattern = source
+        if not pattern.fullmatch(name):
+            return None
+        data = await self.qobuz_client.get_image(base + name)
         if data is None:
             return None
         return ContentInfo(
