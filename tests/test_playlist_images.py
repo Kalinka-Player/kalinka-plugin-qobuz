@@ -1,4 +1,4 @@
-"""How a Qobuz playlist's pictures map onto a cover's sizes."""
+"""Playlist covers and the banners and portraits served through Kalinka."""
 
 import httpx
 import pytest
@@ -7,9 +7,11 @@ import kalinka_plugin_qobuz.qobuz as qz
 from kalinka_plugin_qobuz.auth import QobuzAuth, TokenHolder
 from kalinka_plugin_sdk.inputmodule import SourceUnavailableError
 
-from conftest import ISSUED_UAT, uat
+from conftest import assert_no_secrets, uat
 
 BANNER = "6297595_0837491bcfafee492601093f83d60d01_rectangle.jpg"
+PORTRAIT = "d3fc6ca1a79deff42212b63a10437341.jpg"
+PORTRAIT_BASE = "https://static.qobuz.com/images/artists/covers/"
 
 
 def _image(**pictures):
@@ -75,25 +77,47 @@ def _module(answer):
 
 
 @pytest.mark.asyncio
-async def test_a_banner_is_served_from_qobuz_without_the_account():
+@pytest.mark.parametrize(
+    "asset_id, url",
+    [
+        (f"banner-{BANNER}", qz.PLAYLIST_BANNER_BASE + BANNER),
+        (f"artist-small-{PORTRAIT}", f"{PORTRAIT_BASE}small/{PORTRAIT}"),
+        (f"artist-medium-{PORTRAIT}", f"{PORTRAIT_BASE}medium/{PORTRAIT}"),
+        (f"artist-large-{PORTRAIT}", f"{PORTRAIT_BASE}large/{PORTRAIT}"),
+    ],
+)
+async def test_images_are_served_from_qobuz_without_the_account(asset_id, url):
     module, requests = _module(lambda r: httpx.Response(200, content=b"jpeg"))
 
-    info = await module.get_content_info(f"banner-{BANNER}")
+    info = await module.get_content_info(asset_id)
 
     assert info.mime_type == "image/jpeg"
     assert info.size == 4
     assert info.reader().read() == b"jpeg"
-    assert str(requests[0].url) == qz.PLAYLIST_BANNER_BASE + BANNER
-    assert ISSUED_UAT not in str(requests[0].headers)
+    (request,) = requests
+    assert str(request.url) == url
+    assert "X-User-Auth-Token" not in request.headers
+    assert "Authorization" not in request.headers
+    assert_no_secrets(*request.headers.values())
     await module.qobuz_client.aclose()
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "asset_id",
-    [BANNER, "banner-../../covers/x.jpg", "banner-1_abc_rectangle.jpg", "dash-1"],
+    [
+        BANNER,
+        "banner-../../covers/x.jpg",
+        "banner-1_abc_rectangle.jpg",
+        "dash-1",
+        f"artist-original-{PORTRAIT}",
+        f"artist-small-../{PORTRAIT}",
+        f"artist-medium-{PORTRAIT}?extra=1",
+        f"artist-large-{BANNER}",
+        f"artist-large-{PORTRAIT_BASE}large/{PORTRAIT}",
+    ],
 )
-async def test_only_a_banner_is_fetched(asset_id):
+async def test_unrecognised_image_assets_are_rejected_without_a_fetch(asset_id):
     module, requests = _module(lambda r: httpx.Response(200, content=b"jpeg"))
 
     assert await module.get_content_info(asset_id) is None
