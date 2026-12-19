@@ -2,6 +2,17 @@
 
 Curated, user-facing notes per release. Add a `## <version>` section before tagging — the release workflow puts the matching section into the GitHub Release body.
 
+## 5.8.0
+
+### Added
+- **Qobuz tracks say their format before they play.** Kalinka app 0.33.0 marks each listed track HI-RES, CD or MP3 with Kalinka server 5.26, going by what the Audio quality setting will ask Qobuz for: MP3 under MP3 320kbps, otherwise FLAC at the bit depth and sampling rate Qobuz states for the track, held to the setting. A track cast from the Qobuz app says the format it was resolved in.
+
+### Fixed
+- **Artist portraits show in the browser player.** Qobuz sends them without the headers a browser needs, so Kalinka now serves them itself, as it does playlist banners.
+
+### Changed
+- Still needs Kalinka server 5.21 or newer, which brings plugin SDK 3.24. The track format uses plugin SDK 3.28, which ships with server 5.26; an older server drops it.
+
 ## 5.7.0
 
 ### Added
