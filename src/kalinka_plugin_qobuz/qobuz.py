@@ -535,14 +535,16 @@ def _served_image(url: object) -> str | None:
 def _artist_image(pictures: object) -> CoverImage | None:
     if not isinstance(pictures, dict):
         return None
-    thumbnail = _served_image(pictures.get("small"))
+    small = _served_image(pictures.get("small"))
     medium = _served_image(pictures.get("medium"))
     large = _served_image(pictures.get("large"))
-    # Search rows read only CoverImage.small, even when Qobuz omits medium.
-    row = medium or thumbnail or large
+    # Qobuz scales each size from the upload, whatever that measures: its
+    # large runs to 7000 pixels a side, so it stands in only for a photo that
+    # comes in no other size.
+    row = small or medium or large
     if not row:
         return None
-    return CoverImage(thumbnail=thumbnail, small=row, large=large)
+    return CoverImage(thumbnail=small, small=row, large=medium or row)
 
 
 STILL_CONNECTING = "Qobuz is still connecting to your account. Try again in a moment."
