@@ -13,7 +13,7 @@ ARTIST = {"id": 7, "name": "Nina Simone", "albums_count": 3}
 
 
 @pytest.mark.asyncio
-async def test_search_and_artist_detail_link_each_size_through_kalinka():
+async def test_rows_take_the_small_photo_and_pages_the_medium_one():
     pictures = {size: f"{BASE}{size}/{PHOTO}" for size in ("small", "medium", "large")}
     artist = {**ARTIST, "image": pictures}
     search, _ = fake_module({"artists": {"items": [artist], "total": 1}})
@@ -24,23 +24,28 @@ async def test_search_and_artist_detail_link_each_size_through_kalinka():
     image = match.artist.image
     assert image == page.artist.image
     assert image.thumbnail == f"/content/qobuz/artist-small-{PHOTO}"
-    assert image.small == f"/content/qobuz/artist-medium-{PHOTO}"
-    assert image.large == f"/content/qobuz/artist-large-{PHOTO}"
+    assert image.small == f"/content/qobuz/artist-small-{PHOTO}"
+    assert image.large == f"/content/qobuz/artist-medium-{PHOTO}"
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "pictures,expected",
+    "sizes,row,page",
     [
-        ({"small": f"{BASE}small/{PHOTO}"}, "small"),
-        ({"medium": "", "large": f"{BASE}large/{PHOTO}"}, "large"),
-        ({"medium": {}, "small": f"{BASE}small/{PHOTO}"}, "small"),
+        (("small",), "small", "small"),
+        (("medium",), "medium", "medium"),
+        (("large",), "large", "large"),
+        (("small", "large"), "small", "small"),
+        (("medium", "large"), "medium", "medium"),
     ],
 )
-async def test_row_uses_an_available_size_when_medium_is_missing(pictures, expected):
+async def test_large_is_used_only_where_there_is_no_other_size(sizes, row, page):
+    pictures = {"small": "", "medium": {}, "large": None}
+    pictures |= {size: f"{BASE}{size}/{PHOTO}" for size in sizes}
     module, _ = fake_module({**ARTIST, "image": pictures})
-    item = await module.get(artist_id("7"))
-    assert item.artist.image.small == f"/content/qobuz/artist-{expected}-{PHOTO}"
+    image = (await module.get(artist_id("7"))).artist.image
+    assert image.small == f"/content/qobuz/artist-{row}-{PHOTO}"
+    assert image.large == f"/content/qobuz/artist-{page}-{PHOTO}"
 
 
 @pytest.mark.asyncio
@@ -58,5 +63,7 @@ async def test_unknown_portrait_urls_are_left_alone():
     module, _ = fake_module({**ARTIST, "image": {"medium": other, "large": unknown}})
     image = (await module.get(artist_id("7"))).artist.image
     assert image.thumbnail is None
-    assert image.small == other
-    assert image.large == unknown
+    assert image.small == image.large == other
+
+    module, _ = fake_module({**ARTIST, "image": {"large": unknown}})
+    assert (await module.get(artist_id("7"))).artist.image.large == unknown
