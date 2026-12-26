@@ -86,7 +86,7 @@ While linked, the player keeps listening for handoffs so the Qobuz app can hand 
 
 ### The format of a listed track
 
-With plugin SDK 3.28 or newer on the server, a track in a listing says the format it will be asked for, so the Kalinka app can mark it before it plays. An older server leaves it out.
+The plugin requires SDK 3.30 or newer. Listings show the expected format for the current audio quality. At playback, the plugin supplies the sample rate Qobuz reports for the selected stream so the server can decide whether the output needs conversion.
 
 - **Under MP3 320kbps** it is MP3.
 - **Under the other formats** it is FLAC, at the bit depth and sampling rate Qobuz states for the track, held to the *Audio quality* chosen: a hi-res track is 16-bit / 44.1 kHz under *CD*, and a 176.4 or 192 kHz one is 88.2 or 96 kHz under *Hi-Res 24-bit 96KHz*.

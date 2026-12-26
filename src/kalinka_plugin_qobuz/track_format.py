@@ -9,6 +9,20 @@ def _stated(value: Any) -> bool:
     return type(value) in (int, float) and value > 0
 
 
+def stream_rate(track: dict) -> Optional[int]:
+    """Return the rate of the selected stream, independent of the catalog master."""
+    value = track.get("sampling_rate")
+    if not isinstance(value, (str, int, float)):
+        return None
+    try:
+        rate = float(value)
+    except (ValueError, OverflowError):
+        return None
+    if 8 <= rate <= 768:
+        rate *= 1000
+    return round(rate) if 8000 <= rate <= 768000 else None
+
+
 def listed_format(track: dict, format_id: Optional[int]) -> Dict[str, Any]:
     """What Qobuz says of a track's audio, within the format asked for.
 

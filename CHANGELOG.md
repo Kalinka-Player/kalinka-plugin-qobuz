@@ -2,6 +2,10 @@
 
 Curated, user-facing notes per release. Add a `## <version>` section before tagging — the release workflow puts the matching section into the GitHub Release body.
 
+## Unreleased
+
+- Qobuz reports the selected file’s sample rate to Kalinka so Automatic conversion can use the same rules as local playback. Requires plugin SDK 3.30.
+
 ## 5.8.0
 
 ### Added
