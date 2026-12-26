@@ -40,6 +40,25 @@ async def test_source_retriever_returns_a_direct_url():
     assert client.asked == [(12345, 27)]
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "value,expected",
+    [(44.1, 44100), ("96", 96000), (192000, 192000), (None, None),
+     ("bad", None), (False, None), ("NaN", None), (0, None)],
+)
+async def test_playback_uses_the_rate_of_the_selected_file(value, expected):
+    class Client(_FakeClient):
+        async def get_track_url(self, id, fmt_id):
+            return {
+                **await super().get_track_url(id, fmt_id),
+                "sampling_rate": value,
+                "maximum_sampling_rate": 192,
+            }
+
+    source = await qobuz_source_retriever(Client(), 12345, 7)
+    assert source.sample_rate == expected
+
+
 def _api_track(track_id: int = 999) -> dict:
     """One track as the Qobuz API returns it, trimmed to what metadata needs."""
     return {

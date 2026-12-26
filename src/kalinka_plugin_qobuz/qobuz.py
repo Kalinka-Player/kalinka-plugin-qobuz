@@ -19,7 +19,7 @@ from .bundle import load_bundle
 from .config_model import QobuzAudioFormat, QobuzConfig
 from .favourites import Favourites
 from .qobuz_autoplay import QobuzAutoplay
-from .track_format import listed_format
+from .track_format import listed_format, stream_rate
 
 if TYPE_CHECKING:
     from .account import AccountInfo
@@ -562,7 +562,9 @@ async def qobuz_source_retriever(qobuz_client, id, format_id) -> TrackSource:
             raise SourceUnavailableError(REJECTED_LINK) from None
         raise
     return TrackSource(
-        source=DirectUrl(url=track["url"]), format=track["mime_type"]
+        source=DirectUrl(url=track["url"]),
+        format=track["mime_type"],
+        sample_rate=stream_rate(track),
     )
 
 
