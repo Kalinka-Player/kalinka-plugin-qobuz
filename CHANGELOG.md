@@ -2,9 +2,14 @@
 
 Curated, user-facing notes per release. Add a `## <version>` section before tagging — the release workflow puts the matching section into the GitHub Release body.
 
-## Unreleased
+## 5.9.0
 
-- Qobuz reports the selected file’s sample rate to Kalinka so Automatic conversion can use the same rules as local playback. Requires plugin SDK 3.30.
+### Added
+- **Qobuz says what sample rate each stream has.** Automatic conversion in Kalinka server 5.28 uses it to decide whether an output can play the stream as it is, as it does for your own files.
+
+### Changed
+- **Artist pictures load faster.** Qobuz's large size can run to 7000 pixels a side. The plugin now asks for the medium one, and a small one in lists.
+- Needs Kalinka server 5.28 or newer, which brings plugin SDK 3.30. The package does not install on an older server, where 5.8.0 goes on working.
 
 ## 5.8.0
 
